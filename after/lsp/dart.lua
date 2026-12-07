@@ -1,5 +1,7 @@
 local filetypes = { "dart" }
 local root_markers = { "pubspec.yaml", "analysis_options.yaml", ".dart_tool" }
+local capabilities = require("utils.capabilities")
+local attach = require("utils.attach")
 
 ---@type vim.lsp.Config
 return {
@@ -12,8 +14,8 @@ return {
 	trace = "verbose",
 	log_level = vim.lsp.protocol.MessageType.Warning,
 	single_file_support = true,
-	capabilities = require("utils.capabilities").complete(),
-	on_attach = require("utils.attach").on,
+	capabilities = capabilities.complete(),
+	on_attach = attach.on,
 	init_options = {
 		additionalAnalyzerFileExtensions = { ".proto" },
 		allowAnalytics = true,

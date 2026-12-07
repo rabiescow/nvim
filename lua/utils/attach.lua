@@ -194,30 +194,49 @@ local function code_lens(client, bufnr)
 	end
 end
 
+local function enable_if_supported(client, bufnr)
+	if not vim.api.nvim_buf_is_valid(bufnr) then
+		return
+	end
+	if client:supports_method("textDocument/inlayHint", bufnr) then
+		local visible = vim.fn.mode() ~= "i"
+		vim.g.inlay_hints_visible = visible
+		vim.lsp.inlay_hint.enable(visible, { bufnr = bufnr })
+	end
+end
+
 local function inlay_hints(client, bufnr)
 	local augroup = vim.api.nvim_create_augroup("LSPInlayHint", { clear = true })
-	-- Inlay Hint provider config
-	-- Only turn on inlay hints when not in Insert mode
-	if client.server_capabilities.inlayHintProvider then
-		vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave", "LspAttach" }, {
-			buffer = bufnr,
-			group = augroup,
-			callback = function()
-				vim.g.inlay_hints_visible = true
-				vim.lsp.inlay_hint.enable(true, { bufnr })
-			end,
-		})
-		vim.api.nvim_create_autocmd({ "InsertEnter" }, {
-			buffer = bufnr,
-			group = augroup,
-			callback = function()
+	enable_if_supported(client, bufnr)
+
+	vim.api.nvim_create_autocmd("LspAttach", {
+		group = augroup,
+		callback = function(args)
+			if args.data and args.data.client_id == client.id then
+				enable_if_supported(client, bufnr)
+			end
+		end,
+	})
+
+	vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave" }, {
+		buffer = bufnr,
+		group = augroup,
+		callback = function()
+			enable_if_supported(client, bufnr)
+			-- vim.g.inlay_hints_visible = true
+			-- vim.lsp.inlay_hint.enable(true, { bufnr })
+		end,
+	})
+	vim.api.nvim_create_autocmd({ "InsertEnter" }, {
+		buffer = bufnr,
+		group = augroup,
+		callback = function()
+			if client:supports_method("textDocument/inlayHint") then
 				vim.g.inlay_hints_visible = false
-				vim.lsp.inlay_hint.enable(false, { bufnr })
-			end,
-		})
-	else
-		vim.notify("no inlay hints available", 0)
-	end
+				vim.lsp.inlay_hint.enable(false, { bufnr = bufnr })
+			end
+		end,
+	})
 end
 
 function M.on(client, bufnr)
